@@ -1,6 +1,8 @@
 from __future__ import annotations
-import json, os
+import json, os, sys
 from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT/"src"))
 from procurement_agent import explain, report, tools
 from procurement_agent.agents import supervisor
 
