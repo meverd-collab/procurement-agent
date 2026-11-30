@@ -7,6 +7,8 @@ from .models import InventoryItem, Supplier
 
 Z_SERVICE_LEVEL = float(os.getenv("SERVICE_LEVEL_Z", "1.65"))
 ANNUAL_COST_OF_CAPITAL = float(os.getenv("ANNUAL_COST_OF_CAPITAL", "0"))
+COST_SCORE_REFERENCE = float(os.getenv("COST_SCORE_REFERENCE", "60"))
+LEAD_TIME_REFERENCE_DAYS = float(os.getenv("LEAD_TIME_REFERENCE_DAYS", "14"))
 
 def _number(row: dict, key: str, cast=float):
     try: return cast(row[key])
@@ -108,10 +110,10 @@ def score_suppliers(evaluations: Iterable, reference_qty: int = 1) -> None:
     # Fixed reference scoring avoids min-max scores changing when the candidate list changes.
     evals=list(evaluations)
     if not evals: return
-    best_cost=min(e.effective_unit_cost for e in evals)
-    best_lead=max(min(float(e.supplier.lead_time_days) for e in evals),1.0)
+    _bounded("cost_score_reference", COST_SCORE_REFERENCE, 0.000001)
+    _bounded("lead_time_reference_days", LEAD_TIME_REFERENCE_DAYS, 0.000001)
     for e in evals:
         s=e.supplier
-        cost_score=min(1.0,best_cost/e.effective_unit_cost) if e.effective_unit_cost>0 else 0.0
-        lead_score=min(1.0,best_lead/max(float(s.lead_time_days),1.0))
+        cost_score=min(1.0,COST_SCORE_REFERENCE/e.effective_unit_cost) if e.effective_unit_cost>0 else 0.0
+        lead_score=min(1.0,LEAD_TIME_REFERENCE_DAYS/max(float(s.lead_time_days),1.0))
         e.score=round(0.40*cost_score+0.15*s.quality+0.15*s.on_time_rate+0.15*s.financial_rating+0.15*lead_score,4)
