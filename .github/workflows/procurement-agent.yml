@@ -1,0 +1,35 @@
+name: Procurement Agent
+on:
+  workflow_dispatch:
+    inputs:
+      approval_threshold:
+        description: "آستانه گزارش به واحد پول فایل‌های داده؛ صفر یعنی همه سفارش‌ها نیازمند تأییدند"
+        required: true
+        default: "0"
+        type: string
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APPROVAL_THRESHOLD: ${{ inputs.approval_threshold }}
+      ANNUAL_COST_OF_CAPITAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Validate approval threshold
+        run: python -c "import os, math; v=float(os.environ['APPROVAL_THRESHOLD']); assert math.isfinite(v) and v >= 0"
+      - name: Run deterministic procurement analysis
+        run: python main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: procurement-report-${{ github.run_number }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
