@@ -1,34 +1,25 @@
-import json
-import os
-import sys
-from dataclasses import asdict
+from __future__ import annotations
+import json, os
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent / "src"))
-from procurement_agent import tools, agents, explain, report  # noqa: E402
-
+from procurement_agent import explain, report, tools
+from procurement_agent.agents import supervisor
 
 def main() -> None:
-    data = Path(os.getenv("DATA_DIR", "data"))
-    suppliers = tools.load_suppliers(data / "suppliers.csv")
-    inventory = tools.load_inventory(data / "inventory.csv")
-    proposals = []
-    for inv in inventory:
-        p = agents.supervisor(inv, suppliers)
-        p.explanation = explain.explain(p)
-        proposals.append(p)
-    out = Path("output")
-    out.mkdir(exist_ok=True)
-    md = report.to_markdown(proposals)
-    (out / "report.md").write_text(md, encoding="utf-8")
-    (out / "proposals.json").write_text(
-        json.dumps([asdict(p) for p in proposals], indent=2, ensure_ascii=False), encoding="utf-8")
-    print(md)
-    summary = os.getenv("GITHUB_STEP_SUMMARY")
+    data_dir=Path(os.getenv("DATA_DIR","."))
+    suppliers=tools.load_suppliers(data_dir/"suppliers.csv")
+    inventory=tools.load_inventory(data_dir/"inventory.csv")
+    proposals=[]
+    for item in inventory:
+        proposal=supervisor(item,suppliers)
+        proposal.explanation=explain.explain(proposal)
+        proposals.append(proposal)
+    output_dir=Path(os.getenv("OUTPUT_DIR","output")); output_dir.mkdir(parents=True,exist_ok=True)
+    markdown=report.to_markdown(proposals)
+    (output_dir/"report.md").write_text(markdown,encoding="utf-8")
+    (output_dir/"proposals.json").write_text(json.dumps([p.to_dict() for p in proposals],indent=2,ensure_ascii=False),encoding="utf-8")
+    print(markdown)
+    summary=os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
-        with open(summary, "a", encoding="utf-8") as f:
-            f.write(md)
+        with open(summary,"a",encoding="utf-8") as handle: handle.write(markdown)
 
-
-if __name__ == "__main__":
-    main()
+if __name__=="__main__": main()
