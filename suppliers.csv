@@ -1,0 +1,7 @@
+supplier_id,name,item,unit_price,volume_discount_pct,discount_min_qty,shipping_per_unit,lead_time_days,payment_terms_days,credit_limit,financial_rating,quality,on_time_rate,late_fee_pct,moq
+S1,Alpha Steel,steel_sheet,52.0,5,500,2.5,10,30,50000,0.85,0.90,0.95,1.5,100
+S2,Beta Metals,steel_sheet,49.5,3,800,3.8,18,60,30000,0.70,0.80,0.85,2.0,200
+S3,Gamma Industrial,steel_sheet,55.0,8,300,1.2,7,45,80000,0.92,0.95,0.97,1.0,50
+S4,ShadyTrade,steel_sheet,44.0,0,0,6.0,25,0,5000,0.30,0.60,0.70,3.0,50
+S5,Delta Fasteners,bolt_m8,0.42,10,5000,0.03,5,30,10000,0.88,0.92,0.96,1.0,1000
+S6,Epsilon Parts,bolt_m8,0.38,6,8000,0.05,12,45,8000,0.75,0.85,0.88,1.5,2000
