@@ -10,6 +10,19 @@ APPROVAL_THRESHOLD=float(os.getenv("APPROVAL_THRESHOLD","0"))
 def sourcing_agent(item: str,suppliers: list[Supplier]) -> list[Supplier]:
     return [s for s in suppliers if s.item.strip().casefold()==item.strip().casefold()]
 
+def price_agent(candidates: list[Supplier], qty: int) -> list[SupplierEvaluation]:
+    """Return comparable supplier quotes for a requested quantity."""
+    evaluations=[]
+    for supplier in candidates:
+        quote_qty=max(qty,supplier.moq)
+        landed=tools.landed_unit_cost(supplier,quote_qty)
+        evaluations.append(SupplierEvaluation(
+            supplier=supplier,
+            landed_unit_cost=round(landed,4),
+            effective_unit_cost=round(tools.effective_unit_cost(supplier,quote_qty),4),
+        ))
+    return evaluations
+
 def planner_agent(inv: InventoryItem,s: Supplier,today: date) -> tuple[int,date,float,float,float,bool]:
     if inv.daily_demand<=0: raise ValueError("Daily demand must be greater than zero to plan a reorder date.")
     ss=tools.safety_stock(inv.demand_std,s.lead_time_days)
