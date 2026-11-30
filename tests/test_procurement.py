@@ -40,3 +40,9 @@ def test_zero_demand_returns_insufficient_data(suppliers):
 def test_late_fee_is_not_assumed_certain(suppliers):
  s=next(v for v in suppliers if v.name=="Alpha Steel"); notes=tools.credit_check(s,100,tools.landed_unit_cost(s,100))[2]
  assert any("not priced" in n for n in notes)
+
+def test_price_agent_is_available(suppliers):
+ from procurement_agent.agents import price_agent
+ quotes=price_agent(suppliers,500)
+ assert len(quotes)==len(suppliers)
+ assert all(q.landed_unit_cost>0 for q in quotes)
