@@ -29,6 +29,9 @@ def build_manager_report(proposals: list, data_dir: str | Path, demo: bool = Fal
         {"path": inventory_source, "record_type": "inventory_input", "synthetic": bool(demo)},
     ]
     items = [vars(p).copy() for p in proposals]
+    for item in items:
+        item["threshold_escalation_required"] = bool(item.get("needs_approval", False))
+        item["human_approval_required"] = item.get("action") in {"order_now", "order_later"}
     purchase_proposals = [p for p in proposals if p.action in {"order_now", "order_later"}]
     approval_actions = [
         f"Human approval required before any purchase: {p.action} {p.quantity} units of "
@@ -116,6 +119,7 @@ def build_manager_report(proposals: list, data_dir: str | Path, demo: bool = Fal
             "proposed_total_unspecified_units": total,
             "demo": bool(demo),
             "live_execution": False,
+            "approval_semantics": "needs_approval/threshold_escalation_required means policy-threshold escalation; human_approval_required is true for every purchase proposal.",
         },
         "status": "conditional",
         "approval_required_actions": approval_actions,
