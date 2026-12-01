@@ -21,11 +21,12 @@ jobs:
       - name: Run DEMO procurement analysis
         env:
           DATA_DIR: data/demo
+          DEMO_MODE: 'true'
         run: python main.py
       - name: Upload DEMO report
         uses: actions/upload-artifact@v4
         with:
           name: procurement-agent-demo-report
-          path: output/
+          path: output/manager-report.json
           if-no-files-found: error
           retention-days: 30
