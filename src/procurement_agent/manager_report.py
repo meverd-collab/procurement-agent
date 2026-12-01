@@ -76,6 +76,7 @@ def build_manager_report(proposals: list, data_dir: str | Path, demo: bool = Fal
         )
     return {
         "schema_version": "1.0",
+        "demo_mode": bool(demo),
         "report_id": f"procurement-{uuid4()}",
         "manager_id": "procurement",
         "agent_version": "1.0",
