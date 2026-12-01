@@ -2,11 +2,13 @@ import json
 import os
 from dataclasses import asdict
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
 
 from procurement_agent import agents, explain, report, tools
 
-
-ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
