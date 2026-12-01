@@ -1,0 +1,1 @@
+# DEMO DATA ONLY\n\nAll suppliers, prices, credit limits, inventory balances, and demand values in this folder are synthetic test fixtures. They are not real supplier quotes, actual stock, approved budgets, or purchase instructions. No external order, payment, supplier contact, or commitment is made by this workflow.\n
