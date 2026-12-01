@@ -48,4 +48,4 @@ def test_manager_report_marks_missing_supplier_as_partial_and_keeps_unknowns():
     assert report["data_status"] == "partial"
     assert report["payload"]["items"][0]["action"] == "no_supplier"
     assert report["unknowns"]
-    assert report["risks"] and all(r["risk_id"] != "PROC-NO-SUPPLIER" for r in report["risks"])
+    assert any(r["risk_id"] == "PROC-NO-SUPPLIER" for r in report["risks"])
