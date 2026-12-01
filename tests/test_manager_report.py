@@ -35,6 +35,8 @@ def test_manager_report_matches_v1_required_envelope_and_preserves_payload():
     assert report["approval_required_actions"] == report["actions_requiring_approval"]
     assert len(report["approval_required_actions"]) == 2
     assert all(r["approval_required"] for r in report["recommendations"])
+    assert all(item["human_approval_required"] for item in report["payload"]["items"] if item["action"] in {"order_now", "order_later"})
+    assert all("threshold_escalation_required" in item for item in report["payload"]["items"])
     assert report["summary"]["threshold_escalation_count"] == 1
     assert all(not Path(s["path"]).is_absolute() for s in report["data_quality"]["sources"])
     assert len(report["recommendations"]) == len(proposals)
