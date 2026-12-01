@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - "data/demo/**"
+      - "src/procurement_agent/**"
+      - "main.py"
+      - "schemas/**"
+      - "requirements.txt"
       - "tests/test_demo_fixture.py"
       - ".github/workflows/demo.yml"
 permissions:
