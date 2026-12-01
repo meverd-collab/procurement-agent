@@ -1,0 +1,29 @@
+name: Publish Procurement Manager Report
+on:
+  workflow_dispatch:
+    inputs:
+      data_dir:
+        description: Repository-relative folder containing the authorized suppliers.csv and inventory.csv inputs
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Run procurement analysis
+        env:
+          DATA_DIR: ${{ inputs.data_dir }}
+        run: python main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: procurement-report
+          path: output/proposals.json
+          if-no-files-found: error
+          retention-days: 30
