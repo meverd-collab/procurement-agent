@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from procurement_agent.manager_report import build_manager_report
+from jsonschema import Draft202012Validator, FormatChecker
 from procurement_agent import agents, tools
 
 
@@ -17,6 +18,8 @@ def test_manager_report_matches_v1_required_envelope_and_preserves_payload():
     proposals = [agents.supervisor(item, suppliers, datetime(2026, 12, 1).date()) for item in inventory]
     report = build_manager_report(proposals, data, demo=True)
 
+    schema = json.loads((ROOT / "schemas" / "manager-report.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(report)
     required = {"schema_version", "report_id", "manager_id", "generated_at", "data_status"}
     assert required.issubset(report)
     assert report["schema_version"] == "1.0"
