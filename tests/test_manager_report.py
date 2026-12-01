@@ -6,9 +6,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from procurement_agent.manager_report import build_manager_report
 from jsonschema import Draft202012Validator, FormatChecker
 from procurement_agent import agents, tools
+from procurement_agent.manager_report import build_manager_report
 
 
 def test_manager_report_matches_v1_required_envelope_and_preserves_payload():
@@ -33,7 +33,11 @@ def test_manager_report_matches_v1_required_envelope_and_preserves_payload():
     assert report["data_quality"]["overall_status"] == "unverified"
     assert report["data_quality"]["warnings"]
     assert report["approval_required_actions"] == report["actions_requiring_approval"]
-    assert len(report["approval_required_actions"]) == 2\n    assert all(r["approval_required"] for r in report["recommendations"])\n    assert report["summary"]["threshold_escalation_count"] == 1\n    assert all(not Path(s["path"]).is_absolute() for s in report["data_quality"]["sources"])\n    assert len(report["recommendations"]) == len(proposals)
+    assert len(report["approval_required_actions"]) == 2
+    assert all(r["approval_required"] for r in report["recommendations"])
+    assert report["summary"]["threshold_escalation_count"] == 1
+    assert all(not Path(s["path"]).is_absolute() for s in report["data_quality"]["sources"])
+    assert len(report["recommendations"]) == len(proposals)
 
 
 def test_manager_report_marks_missing_supplier_as_partial_and_keeps_unknowns():
@@ -43,4 +47,5 @@ def test_manager_report_marks_missing_supplier_as_partial_and_keeps_unknowns():
     report = build_manager_report(proposals, data, demo=True)
     assert report["data_status"] == "partial"
     assert report["payload"]["items"][0]["action"] == "no_supplier"
-    assert report["unknowns"]\n    assert report["risks"] and all(r["risk_id"] != "PROC-NO-SUPPLIER" for r in report["risks"])
+    assert report["unknowns"]
+    assert report["risks"] and all(r["risk_id"] != "PROC-NO-SUPPLIER" for r in report["risks"])
