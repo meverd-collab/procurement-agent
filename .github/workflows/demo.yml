@@ -1,0 +1,36 @@
+name: Procurement Agent DEMO
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "data/demo/**"
+      - "src/procurement_agent/**"
+      - "main.py"
+      - "schemas/**"
+      - "requirements.txt"
+      - "tests/test_demo_fixture.py"
+      - ".github/workflows/demo.yml"
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run DEMO procurement analysis
+        env:
+          DATA_DIR: data/demo
+          DEMO_MODE: 'true'
+        run: python main.py
+      - name: Upload DEMO report
+        uses: actions/upload-artifact@v4
+        with:
+          name: procurement-report
+          path: output/manager-report.json
+          if-no-files-found: error
+          retention-days: 30

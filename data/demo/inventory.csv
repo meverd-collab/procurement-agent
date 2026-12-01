@@ -1,0 +1,3 @@
+item,on_hand,on_order,daily_demand,demand_std,order_cost,holding_cost_per_unit_year
+packaging_tape,50,0,10,2,50,10
+trash_bags,1000,0,1,0.2,40,5

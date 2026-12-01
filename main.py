@@ -8,16 +8,13 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from procurement_agent import agents, explain, report, tools
-
+from procurement_agent.manager_report import build_manager_report
 
 
 def main() -> None:
-    # The sample CSV files are kept in the repository root for backwards compatibility.
-    # DATA_DIR can point to another directory containing suppliers.csv and inventory.csv.
     data = Path(os.getenv("DATA_DIR", str(ROOT))).expanduser()
     if not data.is_absolute():
         data = (ROOT / data).resolve()
-
     suppliers_path = data / "suppliers.csv"
     inventory_path = data / "inventory.csv"
     if not suppliers_path.is_file() or not inventory_path.is_file():
@@ -42,8 +39,13 @@ def main() -> None:
         json.dumps([asdict(p) for p in proposals], indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
+    envelope = build_manager_report(
+        proposals, data, demo=os.getenv("DEMO_MODE", "").lower() == "true"
+    )
+    (out / "manager-report.json").write_text(
+        json.dumps(envelope, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     print(markdown)
-
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as file:
