@@ -28,6 +28,7 @@ def test_manager_report_matches_v1_required_envelope_and_preserves_payload():
     datetime.fromisoformat(report["generated_at"].replace("Z", "+00:00"))
     assert report["payload"]["items"] and len(report["payload"]["items"]) == len(proposals)
     assert report["summary"]["demo"] is True
+    assert report["demo_mode"] is True
     assert report["execution_performed"] is False
     assert report["analysis_performed"] is True
     assert report["data_quality"]["overall_status"] == "unverified"
