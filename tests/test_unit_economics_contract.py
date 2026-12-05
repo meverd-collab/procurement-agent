@@ -17,7 +17,7 @@ def test_explicit_owned_fragment_is_preserved_exactly():
 
 def test_foreign_manager_fields_are_rejected():
     with pytest.raises(ValueError, match="outside manager ownership"):
-        MODULE.extract_unit_economics_inputs("procurement", {"unit_economics_inputs": [{"candidate_id": "SKU-1", "purchase_price": {}}]})
+        MODULE.extract_unit_economics_inputs("procurement", {"unit_economics_inputs": [{"candidate_id": "SKU-1", "selling_price": {}}]})
 
 def test_malformed_fragment_is_rejected():
     with pytest.raises(ValueError, match="must be a list"):
