@@ -13,12 +13,15 @@ def analyse(manager: str, source: dict) -> dict:
     verified=[e for e in evidence if isinstance(e,dict) and e.get("verified") is True and e.get("source") and e.get("captured_at") and e.get("mode") not in {"demo","synthetic"}]
     findings=source.get("findings",{})
     missing=source.get("missing_inputs",[])
+    skill_invocations=source.get("skill_invocations", [])
     if not isinstance(findings,dict) or not isinstance(missing,list): raise ValueError("source report findings/missing_inputs have invalid shape")
+    if not isinstance(skill_invocations, list): raise ValueError("skill_invocations must be a list")
     result={"schema_version":"meverd.manager-report.v1","mission_id":source["mission_id"],"task_id":source.get("task_id",source["mission_id"]+"-"+manager.upper()),
       "manager_id":manager,"status":"partial_needs_validation","execution_mode":"specialist_analysis",
       "manager_workflow_executed":True,"analysis_performed":True,"execution_performed":False,"demo_mode":False,
       "generated_at":datetime.now(timezone.utc).isoformat(),"source_report_producer":source.get("producer"),
-      "evidence":verified,"findings":{},"outputs":["output/manager-report.json","output/manager-report.md"],
+      "evidence":verified,"findings":{},"skill_invocations":skill_invocations,
+      "skill_invocation_count":len(skill_invocations),"outputs":["output/manager-report.json","output/manager-report.md"],
       "missing_inputs":missing,"risks":[],"recommendations":[],"external_actions_performed":False,"approval_requests":[]}
     if manager=="procurement":
         result["findings"]={"public_supplier_candidates_reported":int(findings.get("supplier_candidates",len(verified))),
