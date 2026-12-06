@@ -14,6 +14,29 @@
     "data_status": {"type": "string", "enum": ["complete", "partial", "insufficient_data"]},
     "period": {"type": ["object", "null"], "properties": {"start": {"type": "string", "format": "date-time"}, "end": {"type": "string", "format": "date-time"}}, "required": ["start", "end"], "additionalProperties": false},
     "tasks": {"type": "array", "items": {"type": "object", "required": ["id", "title"], "properties": {"id": {"type": "string", "minLength": 1}, "title": {"type": "string", "minLength": 1}, "depends_on": {"type": "array", "items": {"type": "string"}}, "due_date": {"type": ["string", "null"], "format": "date"}, "scores": {"type": "object", "additionalProperties": {"type": "number"}}, "resource_requirements": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}, "milestone": {"type": "boolean"}, "planned_progress": {"type": ["number", "null"], "minimum": 0, "maximum": 100}}, "additionalProperties": true}},
+    "kpi_records": {
+      "type": "array",
+      "description": "Explicit manager-owned KPI records only; never inferred from display KPIs.",
+      "items": {
+        "type": "object",
+        "required": ["record_id", "mission_id", "kpi_id", "kind", "value", "unit", "period_start", "period_end", "observed_at", "source_ids"],
+        "properties": {
+          "record_id": {"type": "string", "minLength": 1},
+          "mission_id": {"type": "string", "minLength": 1},
+          "kpi_id": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["actual", "target", "forecast", "estimate"]},
+          "value": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1},
+          "period_start": {"type": "string", "format": "date-time"},
+          "period_end": {"type": "string", "format": "date-time"},
+          "observed_at": {"type": "string", "format": "date-time"},
+          "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "source_record_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "currency": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
     "kpis": {"type": "array", "items": {"type": "object", "required": ["name", "value", "unit", "period"], "properties": {"id": {"type": "string"}, "name": {"type": "string", "minLength": 1}, "value": {"type": ["number", "string", "null"]}, "unit": {"type": "string", "minLength": 1}, "period": {"type": "string", "minLength": 1}, "source": {"type": "string"}, "history": {"type": "array", "items": {"type": "object", "required": ["value"], "properties": {"period": {"type": "string"}, "value": {"type": "number"}}, "additionalProperties": true}}}, "additionalProperties": true}},
     "risks": {"type": "array", "items": {"type": "object", "properties": {"risk_id": {"type": "string"}, "id": {"type": "string"}, "code": {"type": "string"}, "category": {"type": "string"}, "severity": {"type": "string", "enum": ["low", "medium", "high", "critical", "blocking"]}, "title": {"type": "string"}, "description": {"type": "string"}, "detail": {"type": "string"}, "evidence_refs": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": true}},
     "recommendations": {"type": "array", "items": {"type": "object", "properties": {"recommendation_id": {"type": "string"}, "action": {"type": "string"}, "action_type": {"type": "string"}, "rationale": {"type": "string"}, "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"]}, "approval_required": {"type": "boolean"}, "evidence_refs": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": true}},
