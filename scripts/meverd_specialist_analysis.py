@@ -1,6 +1,6 @@
 """Mission-scoped, evidence-preserving specialist analysis for MEVERD pilot reports."""
 from __future__ import annotations
-import argparse, json
+import argparse, json, math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +35,102 @@ def extract_unit_economics_inputs(manager: str, source: dict) -> list[dict]:
         cleaned.append(dict(item))
     return cleaned
 
+def analyse_market_candidate_register(register: dict, mission_id: str) -> dict:
+    """Validate and preserve marketplace offer observations without treating them as quotes."""
+    if not isinstance(register, dict):
+        raise ValueError("market_candidate_register must be an object")
+    if register.get("schema_version") != "meverd.market-candidate-register.v1":
+        raise ValueError("unsupported market candidate register schema")
+    if register.get("compact_encoding") != "arrays-v1":
+        raise ValueError("unsupported market candidate register compact encoding")
+    if register.get("mission_id") != mission_id:
+        raise ValueError("market candidate register mission_id mismatch")
+    summary, candidates = register.get("summary"), register.get("candidates")
+    if not isinstance(summary, dict) or not isinstance(candidates, list):
+        raise ValueError("candidate register summary/candidates have invalid shapes")
+    seen_candidates, seen_evidence, candidate_rows = set(), set(), []
+    offer_count = numeric_count = eligible_count = 0
+    for index, candidate in enumerate(candidates):
+        if not isinstance(candidate, dict):
+            raise ValueError(f"candidate {index} must be an object")
+        candidate_id = candidate.get("candidate_id")
+        if not isinstance(candidate_id, str) or not candidate_id.strip() or candidate_id in seen_candidates:
+            raise ValueError(f"candidate {index} has missing or duplicate candidate_id")
+        seen_candidates.add(candidate_id)
+        if candidate.get("mission_id") != mission_id:
+            raise ValueError(f"cross-mission candidate rejected: {candidate_id}")
+        if candidate.get("verified") is not False or candidate.get("sku_match_confirmed") is not False:
+            raise ValueError(f"candidate {candidate_id} contains unsupported verification")
+        if candidate.get("demand_status") != "not_assessed":
+            raise ValueError(f"candidate {candidate_id} contains unsupported demand status")
+        product_refs, offers = candidate.get("product_evidence_refs"), candidate.get("price_observations")
+        if not isinstance(product_refs, list) or not isinstance(offers, list):
+            raise ValueError(f"candidate {candidate_id} evidence collections must be lists")
+        clean_product_refs = []
+        for ref in product_refs:
+            if not isinstance(ref, list) or len(ref) != 3:
+                raise ValueError(f"candidate {candidate_id} has malformed product evidence reference")
+            evidence_id, source_url, captured_at = ref
+            if not isinstance(evidence_id, str) or not evidence_id or evidence_id in seen_evidence:
+                raise ValueError(f"candidate {candidate_id} has missing or duplicate product evidence ID")
+            if not isinstance(source_url, str) or not source_url.startswith("https://") or not captured_at:
+                raise ValueError(f"{evidence_id} has incomplete product source lineage")
+            seen_evidence.add(evidence_id)
+            clean_product_refs.append({"evidence_id": evidence_id, "source_url": source_url,
+                "captured_at_utc": captured_at, "evidence_status": "observed", "verified": False})
+        offer_url, offer_time = candidate.get("offer_source_url"), candidate.get("offer_captured_at_utc")
+        if offers and (not isinstance(offer_url, str) or not offer_url.startswith("https://") or not offer_time):
+            raise ValueError(f"candidate {candidate_id} has incomplete seller-offer source lineage")
+        clean_offers = []
+        for offer_index, item in enumerate(offers):
+            if not isinstance(item, list) or len(item) != 14:
+                raise ValueError(f"candidate {candidate_id} offer {offer_index} has invalid compact shape")
+            (evidence_id, raw_value, raw_type, numeric, currency, currency_status,
+             sale_unit, unit_status, unreliable, outlier, evidence_status, verified,
+             comparison_allowed, completed_sale) = item
+            if not isinstance(evidence_id, str) or not evidence_id or evidence_id in seen_evidence:
+                raise ValueError(f"candidate {candidate_id} has missing or duplicate offer evidence ID")
+            if evidence_status != "observed" or verified is not False or completed_sale is not False:
+                raise ValueError(f"{evidence_id} must remain observed, unverified and not a completed sale")
+            if numeric is not None and (isinstance(numeric, bool) or not isinstance(numeric, (int, float)) or not math.isfinite(numeric)):
+                raise ValueError(f"{evidence_id} numeric source-unit price must be finite or null")
+            if not isinstance(unreliable, bool) or not isinstance(outlier, bool) or not isinstance(comparison_allowed, bool):
+                raise ValueError(f"{evidence_id} quality/comparison flags must be booleans")
+            if comparison_allowed and (numeric is None or not currency or currency_status not in {"confirmed", "independently_validated"}
+                or not sale_unit or unit_status not in {"confirmed", "independently_validated"} or unreliable or outlier):
+                raise ValueError(f"{evidence_id} is comparison-eligible without confirmed price basis")
+            seen_evidence.add(evidence_id)
+            numeric_count += int(numeric is not None)
+            eligible_count += int(comparison_allowed)
+            offer_count += 1
+            clean_offers.append({
+                "evidence_id": evidence_id, "raw_value": raw_value, "raw_type": raw_type,
+                "numeric_value_source_units": numeric, "currency": currency, "currency_status": currency_status,
+                "sale_unit": sale_unit, "unit_status": unit_status, "unreliable": unreliable, "outlier": outlier,
+                "evidence_status": evidence_status, "verified": False,
+                "price_comparison_allowed": comparison_allowed, "is_completed_sale": False,
+                "source_url": offer_url, "captured_at_utc": offer_time,
+            })
+        candidate_rows.append({
+            "candidate_id": candidate_id, "source_id": candidate.get("source_id"),
+            "source_product_id": candidate.get("source_product_id"),
+            "raw_product_title": candidate.get("raw_product_title"),
+            "sku_match_confirmed": False, "demand_status": "not_assessed",
+            "product_evidence_refs": clean_product_refs,
+            "seller_offer_source_url": offer_url, "seller_offer_captured_at_utc": offer_time,
+            "seller_offer_observations": clean_offers,
+        })
+    expected = {"candidate_count": len(candidates), "seller_offer_observation_count": offer_count,
+        "numeric_source_unit_price_count": numeric_count, "price_comparison_eligible_count": eligible_count}
+    for key, value in expected.items():
+        if summary.get(key) != value:
+            raise ValueError(f"candidate register summary mismatch for {key}")
+    return {"schema_version": register["schema_version"], "mission_id": mission_id,
+        "summary": dict(summary), "candidates": candidate_rows,
+        "interpretation": ("Marketplace listings are observed seller-offer leads only. They are not formal supplier quotes, "
+            "verified supplier identities, stock confirmations, completed sales or proof of demand.")}
+
+
 def analyse(manager: str, source: dict) -> dict:
     if manager not in {"procurement","sales","cfo","data_analyst"}: raise ValueError("unsupported specialist")
     if source.get("manager_id") != manager: raise ValueError("source report manager_id mismatch")
@@ -55,12 +151,17 @@ def analyse(manager: str, source: dict) -> dict:
       "skill_invocation_count":len(skill_invocations),"outputs":["output/manager-report.json","output/manager-report.md"],
       "missing_inputs":missing,"risks":[],"recommendations":[],"external_actions_performed":False,"approval_requests":[]}
     if manager=="procurement":
+        market_register = source.get("market_candidate_register")
+        market_analysis = analyse_market_candidate_register(market_register, source["mission_id"]) if market_register is not None else None
         result["findings"]={"public_supplier_candidates_reported":int(findings.get("supplier_candidates",len(verified))),
           "public_evidence_items":len(verified),"formal_quotes_received":int(findings.get("formal_quotes_received",0)),
           "credit_terms_verified":int(findings.get("credit_terms_verified",0)),"freight_quotes_received":int(findings.get("freight_quotes_received",0)),
-          "analysis":"Public listings establish supplier discovery only. They do not establish current stock, price validity, product equivalence, credit or delivery."}
-        result["risks"]=["public listings may be stale","product specifications may not match","availability and credit terms are unverified"]
-        result["recommendations"]=["Compare candidates against one fixed specification: 50 mm width, 90-yard length, thickness/micron, roll weight, adhesive type and carton quantity.","Keep purchase blocked until dated written quotes, stock confirmation, freight, sample test and credit terms are documented."]
+          "market_candidate_analysis": market_analysis,
+          "analysis":"Public marketplace offers support candidate discovery only. They do not establish formal supplier quotes, current stock, comparable price basis, product equivalence, credit or delivery."}
+        result["risks"]=["public marketplace listings may be stale and are not formal supplier quotes","product specifications and SKU equivalence are unconfirmed","currency and sale unit may be unknown","availability, freight, payment and credit terms are unverified"]
+        result["recommendations"]=["Use candidate and offer evidence IDs to shortlist public seller leads for later verification; do not label them approved suppliers.","Compare exact SKU attributes including width, length, thickness/micron, roll weight, adhesive type and carton quantity before comparing prices.","Keep purchase blocked until dated written quotes, stock confirmation, freight, sample test, currency/unit basis and payment terms are documented."]
+        if market_analysis is None:
+            result["missing_inputs"] = list(dict.fromkeys(result["missing_inputs"] + ["mission_scoped_market_candidate_register"]))
     elif manager=="sales":
         leads=int(findings.get("public_leads_identified",0)); buyers=int(findings.get("verified_buyers",0)); contacted=int(findings.get("contacted",0)); demand=int(findings.get("customer_demand_confirmed",0))
         result["findings"]={"public_business_leads":leads,"verified_buyers":buyers,"contacted_with_permission":contacted,"confirmed_demand":demand,
